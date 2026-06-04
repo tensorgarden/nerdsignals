@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frontend Diagnostic</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+        }
+        .section {
+            background: #252526;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007acc;
+        }
+        .success { border-left-color: #4ec9b0; }
+        .error { border-left-color: #f48771; }
+        .warning { border-left-color: #dcdcaa; }
+        h1 { color: #4ec9b0; }
+        h2 { color: #569cd6; }
+        .log {
+            background: #1e1e1e;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 3px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            padding: 2px 0;
+            font-size: 12px;
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-ok { background: #4ec9b0; }
+        .status-error { background: #f48771; }
+        .status-unknown { background: #858585; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Frontend Diagnostic Tool</h1>
+
+    <div class="section">
+        <h2>Environment Information</h2>
+        <div id="env-info"></div>
+    </div>
+
+    <div class="section">
+        <h2>Backend Connection Test</h2>
+        <div id="backend-status"></div>
+    </div>
+
+    <div class="section">
+        <h2>WebSocket Connection Test</h2>
+        <div id="websocket-status"></div>
+    </div>
+
+    <div class="section">
+        <h2>API Endpoints Test</h2>
+        <div id="api-status"></div>
+    </div>
+
+    <div class="section">
+        <h2>Console Logs</h2>
+        <div class="log" id="console-log"></div>
+    </div>
+
+    <script>
+        // Environment info
+        const envInfo = document.getElementById('env-info');
+        envInfo.innerHTML = `
+            <p><strong>Location:</strong> ${window.location.href}</p>
+            <p><strong>Protocol:</strong> ${window.location.protocol}</p>
+            <p><strong>Host:</strong> ${window.location.host}</p>
+            <p><strong>User Agent:</strong> ${navigator.userAgent}</p>
+        `;
+
+        // Console log capture
+        const consoleLog = document.getElementById('console-log');
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+
+        function addLogEntry(type, ...args) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.style.color = type === 'error' ? '#f48771' : type === 'warn' ? '#dcdcaa' : '#d4d4d4';
+            entry.textContent = `[${new Date().toISOString().substr(11, 8)}] [${type}] ${args.join(' ')}`;
+            consoleLog.appendChild(entry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addLogEntry('log', ...args);
+        };
+
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addLogEntry('error', ...args);
+        };
+
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addLogEntry('warn', ...args);
+        };
+
+        // Backend status test
+        async function testBackend() {
+            const statusDiv = document.getElementById('backend-status');
+            statusDiv.innerHTML = '<p>Testing backend connection...</p>';
+
+            try {
+                const response = await fetch('/api/state', { timeout: 5000 });
+                const data = await response.json();
+
+                statusDiv.innerHTML = `
+                    <p><span class="status-indicator status-ok"></span><strong>Backend Status:</strong> Connected ✓</p>
+                    <p><strong>Response:</strong> ${response.status} ${response.statusText}</p>
+                    <p><strong>Data:</strong> <code>${JSON.stringify(data, null, 2)}</code></p>
+                `;
+                console.log('Backend test successful:', data);
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <p><span class="status-indicator status-error"></span><strong>Backend Status:</strong> Failed ✗</p>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p>Make sure the backend is running on port 3000</p>
+                `;
+                console.error('Backend test failed:', error);
+            }
+        }
+
+        // WebSocket test
+        function testWebSocket() {
+            const statusDiv = document.getElementById('websocket-status');
+            statusDiv.innerHTML = '<p>Testing WebSocket connection...</p>';
+
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+            console.log('Attempting WebSocket connection to:', wsUrl);
+
+            try {
+                const ws = new WebSocket(wsUrl);
+
+                ws.onopen = () => {
+                    statusDiv.innerHTML = `
+                        <p><span class="status-indicator status-ok"></span><strong>WebSocket Status:</strong> Connected ✓</p>
+                        <p><strong>URL:</strong> ${wsUrl}</p>
+                        <p><strong>Ready State:</strong> ${ws.readyState} (OPEN)</p>
+                    `;
+                    console.log('WebSocket connected successfully');
+                };
+
+                ws.onerror = (error) => {
+                    statusDiv.innerHTML = `
+                        <p><span class="status-indicator status-error"></span><strong>WebSocket Status:</strong> Error ✗</p>
+                        <p><strong>Error:</strong> Failed to connect</p>
+                        <p><strong>URL:</strong> ${wsUrl}</p>
+                    `;
+                    console.error('WebSocket error:', error);
+                };
+
+                ws.onclose = (event) => {
+                    console.log('WebSocket closed:', event.code, event.reason);
+                };
+
+                ws.onmessage = (event) => {
+                    console.log('WebSocket message received:', event.data);
+                };
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <p><span class="status-indicator status-error"></span><strong>WebSocket Status:</strong> Failed ✗</p>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                `;
+                console.error('WebSocket test failed:', error);
+            }
+        }
+
+        // API endpoints test
+        async function testAPIEndpoints() {
+            const statusDiv = document.getElementById('api-status');
+            const endpoints = [
+                '/api/state',
+                '/api/state/health',
+                '/api/market/latest',
+                '/api/positions/summary'
+            ];
+
+            let html = '<p>Testing API endpoints...</p>';
+            statusDiv.innerHTML = html;
+
+            for (const endpoint of endpoints) {
+                try {
+                    const response = await fetch(endpoint);
+                    const status = response.ok ? 'status-ok' : 'status-error';
+                    const icon = response.ok ? '✓' : '✗';
+
+                    html += `<p><span class="status-indicator ${status}"></span>${endpoint}: ${response.status} ${icon}</p>`;
+                    statusDiv.innerHTML = html;
+
+                    console.log(`API test ${endpoint}:`, response.status);
+                } catch (error) {
+                    html += `<p><span class="status-indicator status-error"></span>${endpoint}: Error ✗</p>`;
+                    statusDiv.innerHTML = html;
+                    console.error(`API test ${endpoint} failed:`, error);
+                }
+            }
+        }
+
+        // Run all tests
+        console.log('🔍 Starting diagnostic tests...');
+        testBackend();
+        testWebSocket();
+        testAPIEndpoints();
+    </script>
+</body>
+</html>

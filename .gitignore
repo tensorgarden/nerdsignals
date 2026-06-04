@@ -1,0 +1,94 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Build output
+dist/
+frontend/dist/
+frontend/build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Data
+data/
+state/state.json
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets
+secrets/
+*.json.keypair
+wallet.json
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# PM2
+.pm2/
+ecosystem.config.js
+ecosystem.config.js.bak
+
+# Configuration (with potentially sensitive data)
+config/config.json
+config/config.backup.*.json
+
+# Schema files (may contain sensitive structure)
+schema/
+
+# Development documentation (kept in docs/)
+# Note: docs/ is tracked in git for project documentation
+
+# Archived test/development scripts
+scripts/archive/
+
+# Test files (one-off test scripts in root - now moved to tests/)
+test-*.js
+test-*.mjs
+test-*.ts
+test-*.sh
+
+# OS
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+coverage/
+.nyc_output/
+
+# Temporary
+*.tmp
+*.temp
+.cache/
+
+# Documentation
+docs
+tests
+scripts
+FRONTEND_SIMULATION_IMPLEMENTATION.md
+SIMULATED_TRADING_IMPLEMENTATION_SUMMARY.md
+SIMULATION_CONTROL_IMPLEMENTATION.md
+
+SIMULATED_TRADING_PLAN.md
+errors.md
+COMPREHENSIVE_FIX_SUMMARY.md
+DRESS_REHEARSAL.md
+CRITICAL_FIXES_COMPLETE.md
+
